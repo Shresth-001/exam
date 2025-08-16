@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { questionSet } from "./question";
 
 export async function POST(request: Request) {
   const { stream, set } = await request.json();
@@ -13,6 +14,9 @@ export async function POST(request: Request) {
       console.log("Token matched");
     }
   }
+  // if(questionSet){
+  //   console.log(questionSet);
+  // }
   console.log({ stream, set });
 
   await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -20,6 +24,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     success: true,
     message: "Stream submitted successfully",
-    data: { stream, set },
+    data: { stream, set,questionSet},
   });
 }

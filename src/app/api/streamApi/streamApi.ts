@@ -34,7 +34,10 @@ export const StreamSend=async({set,stream,token}:props)=>{
             'Authorization': `Bearer${token}`
             }
     })
+    // console.log(response.data);
+    return response.data;
   } catch (error) {
     console.log("Error");
+    throw error;
   }
 }

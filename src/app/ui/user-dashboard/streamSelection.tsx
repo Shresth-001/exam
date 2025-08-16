@@ -1,11 +1,12 @@
 "use client";
 
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import QuestionSet from "./questionSetSelection";
 import SubmitButton from "@/components/button/submitButton";
 import { FaArrowAltCircleRight } from "react-icons/fa";
 import { useStream } from "@/hooks/streamHooks/useStream";
+import { useRouter } from "next/navigation";
 type OptionId = 'frontend' | 'backend' | 'sales' | 'other';
 interface Option{
     id:OptionId;
@@ -18,7 +19,17 @@ export default function StreamSelectionList({}) {
   const [set, setSet] = useState<string | null>();
   const [isOpen, setIsOpen] = useState<boolean>();
   const [error, setError] = useState<string>();
-  const {sendStream}=useStream();
+  const {sendStream,redirectToInstruction}=useStream();
+  const router=useRouter();
+  useEffect(()=>{
+    const token=localStorage.getItem('token');
+    if(!token){
+      router.push('/login');
+    }
+    if(redirectToInstruction){
+        router.push('exam/instruction')
+      }
+    })
 
   const handleContinue = () => {
     if (!selected) {
@@ -79,7 +90,7 @@ export default function StreamSelectionList({}) {
       {error && <div className="text-white">{error}</div>}
       <div className="flex items-center justify-center mt-6">
         <SubmitButton
-          handleSubmit={handleContinue}
+          onClick={handleContinue}
           isPending={false}
           text={"Continue"}
           className={

@@ -6,13 +6,13 @@ interface buttonType{
     type?:'button'|'submit'|'reset';
     className:string;
     children:React.ReactNode;
-    handleSubmit?:()=>void
+    onClick?:()=>void
 }
 
-export default function SubmitButton({handleSubmit,children,isPending,text='submit',type='button',className}:buttonType) {
+export default function SubmitButton({onClick,children,isPending,text='submit',type='button',className}:buttonType) {
     return(
         <>
-        <button className={className} onClick={handleSubmit}
+        <button className={className} onClick={onClick} 
        type={type} disabled={isPending} >{isPending?'Submitting':text}{children}</button>
         </>
     )
