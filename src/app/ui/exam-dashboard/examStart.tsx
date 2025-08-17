@@ -2,13 +2,17 @@
 
 import Button from "@/components/button/button";
 import CodeEditor from "@/components/textarea/textarea";
+import { useAnswer } from "@/hooks/answerHooks/useAnswer";
+import { useOfflineCheck } from "@/hooks/checkInternetHooks/useOfflineCheck";
 import { useQuestion } from "@/hooks/questionHooks/useQuestion";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 export default function Exam() {
   const { questions, isLoading, isError, error } = useQuestion();
   const [isOpenText, setIsOpenText] = useState<boolean>(false);
-  const [codeText, setCodeText] = useState<string>('');
+  const [codeText, setCodeText] = useState<string>("");
+  const { isOffline, isOfflineNav } = useOfflineCheck();
+  const sendAnswer = useAnswer();
   const [answers, setAnswers] = useState<Record<number, string>>(() => {
     if (typeof window !== "undefined") {
       const savedAnswers = localStorage.getItem("examAnswer");
@@ -16,12 +20,28 @@ export default function Exam() {
     }
     return {};
   });
+  const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
-  //   useEffect(() => {
-  //     if (Object.keys(answers).length > 0) {
-  //       localStorage.setItem("examAnswer", JSON.stringify(answers));
-  //     }
-  //   },[answers]);
+  const prevOffline = useRef(isOffline);
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      prevOffline.current = isOffline;
+      return;
+    }
+    if (prevOffline.current && !isOffline) {
+      console.log(isOffline);
+      console.log("Submitted answer");
+      sendAnswer.mutate(answers, {
+        onSuccess: () => {
+          console.log("Answer submitted");
+          router.push("/login");
+        },
+      });
+    }
+    prevOffline.current = isOffline;
+  }, [isOffline]);
 
   if (isLoading) {
     return <div>Loading questions...</div>;
@@ -35,9 +55,9 @@ export default function Exam() {
       </div>
     );
   }
-  const handleCode=(event: React.ChangeEvent<HTMLTextAreaElement>)=>{
+  const handleCode = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     setCodeText(event.target.value);
-  }
+  };
   const currentQuestion = questions.questionSet[currentIndex];
   const selectOption = (select: string) => {
     setAnswers((prev) => {
@@ -61,29 +81,30 @@ export default function Exam() {
         <h1 className="mb-4 font-semibold text-2xl ">
           {currentQuestion?.question}
         </h1>
-        <div className="space-y-2 w-xl">
-          {currentQuestion?.options.map((opt, idx) => (
-            <div className="flex-col items-center justify-center">
-              <button
-                key={idx}
-                className={`block w-full p-3 overflow-auto rounded-md border ${
-                  answers[currentQuestion.qId] === opt
-                    ? "bg-green-500"
-                    : "bg-white"
-                }`}
-                onClick={() => {
-                  // console.log(idx);
-                  selectOption(opt);
-                }}
-              >
-                {opt}
-              </button>
-            </div>
-          ))}
-        </div>
-        {isOpenText && (
+        {currentQuestion.type === "mcq" ? (
           <div className="space-y-2 w-xl">
-            <CodeEditor value={codeText} onChange={handleCode}/>
+            {currentQuestion?.options.map((opt, idx) => (
+              <div key={idx} className="flex-col items-center justify-center">
+                <button
+                  key={idx}
+                  className={`block w-full p-3 overflow-auto rounded-md border ${
+                    answers[currentQuestion.qId] === opt
+                      ? "bg-green-500"
+                      : "bg-white"
+                  }`}
+                  onClick={() => {
+                    // console.log(idx);
+                    selectOption(opt);
+                  }}
+                >
+                  {opt}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2 w-xl">
+            <CodeEditor value={codeText} onChange={handleCode} />
           </div>
         )}
         <div className="flex items-center justify-start  mt-6">
@@ -103,21 +124,24 @@ export default function Exam() {
                 : true
             }
             text="Next"
-            onClick={() => {setCurrentIndex((prev) => prev + 1)
-                setIsOpenText(false);
+            onClick={() => {
+              setCurrentIndex((prev) => prev + 1);
+              setIsOpenText(false);
             }}
             className="px-4 py-2 ml-10 bg-blue-600 text-white rounded"
             children={undefined}
           />
-        </div>
-        <div>
-          <Button
-            onClick={() => setIsOpenText((prev) => !prev)}
-            isPending={false}
-            text={"Open Code"}
-            className={""}
-            children={undefined}
-          />
+          {currentQuestion.type === "code" && (
+            <Button
+              isPending={false}
+              text={"Save"}
+              onClick={() => {
+                selectOption(codeText);
+              }}
+              className={"px-4 py-2 ml-10 bg-blue-600 text-white rounded"}
+              children={undefined}
+            />
+          )}
         </div>
       </div>
     </div>

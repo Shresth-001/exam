@@ -3,6 +3,7 @@ interface questionType{
     qId:number;
     question:string;
     options:string[];
+    type:string;
 
 }
 interface CachedQuestions {
